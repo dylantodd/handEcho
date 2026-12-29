@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Hand Echo">
+<meta name="theme-color" content="#101015">
+<title>Hand Echo · Studio</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="stylesheet" href="src/studio.css">
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 40 40" class="glyph" aria-hidden="true"><g fill="none" stroke-width="3.6" stroke-linecap="round" transform="rotate(24 20 20)"><path stroke="#8ff5dd" d="M5 20v8"/><path stroke="#93cbff" d="M12 13v19"/><path stroke="#b29aff" d="M19 5v29"/><path stroke="#cf96ff" d="M26 7v21"/><path stroke="#f897d7" d="M33 12v9"/></g></svg>Hand Echo</div>
+<nav><button id="studioTab" class="tab selected">Studio</button><button id="takesTab" class="tab">Takes <span id="total">0</span></button></nav>
+<div class="sources"><button class="btn" id="import"><i data-icon="upload"></i>Import video</button><input id="pick" type="file" accept="video/*,.mov,.m4v" hidden><button id="camera" class="btn"><i data-icon="cam"></i><span>Use camera</span></button><button title="Quick guide" aria-label="Quick guide" id="guide" class="plain"><i data-icon="help"></i></button></div>
+</div></header>
+<main>
+<section id="studio">
+<div class="workspace">
+<div id="viewer">
+<div class="stage" id="stage">
+<canvas id="screen" width="864" height="540" aria-label="Video with delayed arm layers"></canvas>
+<div class="overlay">
+<div id="source" class="hud"><b></b><span id="sourceName">Demo loop</span><button id="detach" hidden aria-label="Close source and restore demo" title="Return to demo"><i data-icon="close"></i></button></div>
+<button id="original" class="hud" title="Toggle the original view (O)" aria-pressed="false"><i data-icon="compare"></i><span>Original</span></button>
+</div>
+<div id="progress" hidden>Opening…</div><div id="recordBadge" class="hud" hidden><b></b><span></span></div>
+</div>
+<div class="player">
+<div class="scrub"><input type="range" id="seek" aria-label="Playhead" value="2.25" min="0" step=".01" max="8"></div>
+<div class="transport"><button id="play" class="solid round" aria-label="Pause" title="Play or pause (Space)"><i data-icon="pause"></i></button><button id="prev" class="plain step" title="Previous frame" aria-label="Previous frame"><i data-icon="prev"></i></button><button id="next" class="plain step" title="Next frame" aria-label="Next frame"><i data-icon="next"></i></button>
+<div class="time"><span id="now">00:02.25</span> <em>/</em> <span id="duration">00:08.00</span></div>
+<div class="spacer"></div><select id="speed" title="Playback speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select>
+<button id="full" title="Expand preview (F)" aria-label="Expand preview" class="plain"><i data-icon="full"></i></button>
+</div>
+</div></div>
+<div class="actions">
+<div class="status"><b></b><span id="engineState">Demo · Drawn arm masks</span></div>
+<button class="btn" id="mark"><i data-icon="bookmark"></i>Save moment</button><button id="record" class="btn accent"><i data-icon="rec"></i><span>Record</span></button>
+</div>
+</div>
+<aside>
+<div class="sidehead"><h1>Echo controls</h1><button class="plain reset" id="reset" title="Restore defaults"><i data-icon="reset"></i>Reset</button></div>
+<div class="block">
+<div class="label"><span>Follow</span></div>
+<div class="segments" id="mode" aria-label="What should leave an echo?">
+<button data-value="arms"><i data-icon="hand"></i>Arms</button><button data-value="motion"><i data-icon="move"></i>Motion</button><button data-value="led"><i data-icon="led"></i>LEDs</button></div>
+<div id="thresholdWrap" hidden><label for="threshold">Threshold <output id="thresholdVal"></output></label><input type="range" id="threshold" min="0" max="250"></div>
+<div class="label"><span>Layer order</span></div>
+<div class="segments" id="depth"><button data-value="weave"><i data-icon="weave"></i>Weave</button><button data-value="front"><i data-icon="front"></i>Live in front</button></div>
+</div>
+<div class="block middle">
+<label for="count">Echoes <span class="counter"><button class="plain" aria-label="Fewer echoes" id="minus"><i data-icon="minus"></i></button><output id="count">3</output><button class="plain" aria-label="More echoes" id="plus"><i data-icon="plus"></i></button></span></label>
+<label for="spacing">Delay <output id="spacingVal">250 ms</output></label><input type="range" min="75" max="500" step="25" id="spacing" value="250">
+<label for="strength">Opacity <output id="strengthVal">72%</output></label><input type="range" min="0" max="100" id="strength" value="72">
+</div>
+<div class="block colors"><div class="label"><span>Color</span><span id="colorName">Aurora</span></div><div id="swatches"></div>
+<div id="timings"></div></div>
+</aside>
+</section>
+<section id="takes" hidden>
+<div class="sidehead"><h1>Saved takes</h1><button id="data" class="btn"><i data-icon="download"></i>Export session</button></div><p id="saveState">Moments and recordings stay in this browser. Download your favorites to keep them.</p>
+<div id="gallery"></div></section>
+</main>
+<dialog id="dialog"><div class="sidehead"><h1 id="dialogTitle"></h1><button id="dismiss" class="plain" aria-label="Close"><i data-icon="close"></i></button></div><div id="panel"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<video id="media" muted playsinline preload="auto" hidden></video>
+<script src="src/engine.js"></script>
+<script src="src/demo.js"></script>
+<script src="vendor/bodypix.bundle.js"></script>
+<script src="src/arms.js"></script>
+<script src="src/studio.js"></script>
+</body></html>

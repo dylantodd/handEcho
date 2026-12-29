@@ -26,3 +26,8 @@ DerivedData/
 .build/
 .venv/
 __pycache__/
+*.webm
+*.WEBM
+*.m4v
+*.M4V
+/HandEcho.html
