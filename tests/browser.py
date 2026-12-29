@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "index.html"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / "index.html"
 
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     opts = {}

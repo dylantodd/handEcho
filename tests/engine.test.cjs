@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-require('../src/engine.js');
+require('../dist/src/engine.js');
 const { near, defaults, alpha } = globalThis.HandEcho;
 let history = [0, 0.032, 0.111, 0.21, 0.249, 0.498, 0.752, 1].map((time) => ({ time }));
 assert.deepEqual(

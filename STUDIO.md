@@ -4,7 +4,7 @@ Turn a freestyle performance into a layered video and keep the settings behind t
 
 ## Use
 
-Open `index.html` in desktop Chrome or Edge. No installation, login, network connection or build step is required. The separate portable HTML contains the same app.
+Open `dist/index.html` in desktop Chrome or Edge. The local copy needs no installation, login, network connection or build step. The separate portable HTML contains the same app.
 
 - The eight-second demo opens in Weave. Switch to Live in front to compare the crossing. Original shows the input.
 - Drop a supported video onto the page or choose Use camera. The preview mirrors the camera. Closing the source or opening Takes releases that camera. If permission is unavailable, try importing a local H.264 MP4. Browser video decoder support varies.
@@ -26,12 +26,14 @@ Takes uses IndexedDB when available. Different files, browsers or private window
 
 | Path | Responsibility |
 | --- | --- |
-| index.html and src/studio.css | Local interface and responsive layout |
-| src/studio.js | Input, playback, capture, notes and browser storage |
-| src/engine.js | Standalone canvas compositor, timestamp history, motion and LED selection |
-| src/arms.js | Local BodyPix adapter for real video |
-| src/demo.js | Original vector animation with matching known silhouettes |
-| vendor/ | Model, runtime, license, references and rebuild instructions |
+| `dist/index.html` and `dist/src/studio.css` | Local interface and responsive layout |
+| `dist/src/studio.js` | Input, playback, capture, notes and browser storage |
+| `dist/src/engine.js` | Canvas compositor, timestamp history, motion and LED selection |
+| `dist/src/arms.js` | Local BodyPix adapter for real video |
+| `dist/src/demo.js` | Original vector animation with matching known silhouettes |
+| `dist/vendor/bodypix.bundle.js` | Runtime, weights, WebAssembly and embedded license |
+| `dist/_headers` | Pages permissions for the camera on the studio origin, with microphone and geolocation disabled |
+| `vendor/` | License, references and optional rebuild script for the bundle |
 
 The compositor accepts a canvas and any same-size alpha mask. A second project can provide its own frames and masks without loading the studio, recorder or model. A package release can wait for that second use.
 
@@ -41,18 +43,21 @@ The demo uses drawn masks. Live segmentation is approximate, particularly with t
 
 ## Development
 
-Run `python3 build.py` to produce a portable HTML, or pass a destination path. The normal build uses the Python standard library and the embedded vendor bundle. See [vendor notes](vendor/README.md) for attribution and optional rebuilding.
+Edit the files in `dist/` directly. This is the entire [Cloudflare Pages site](README.md#cloudflare-pages). Keep local clips outside it. To export a portable HTML file, run `python3 build.py` or supply a destination outside `dist/`. This optional export uses the Python standard library and the embedded bundle. See [vendor notes](vendor/README.md) for attribution and optional rebuilding.
 
 Run `node tests/engine.test.cjs` for timing and selection tests. With Python Playwright and Chromium installed, run `python3 tests/browser.py` or supply a path to a generated HTML. The smoke test uses a synthetic camera feed in a clean offline browser context. Set CHROME_BIN to override the browser executable.
 
-## iPhone and hosting
+## Phone previews
 
-Serve the studio over HTTPS to use the camera on a phone. To prepare a static preview, run the following command from this branch.
+For a connected Pages project, push the feature branch and open the [branch alias](https://developers.cloudflare.com/pages/configuration/preview-deployments/) in Safari. For example, the branch `feature/hand-echo-studio` gets the alias `feature-hand-echo-studio.<project>.pages.dev`. Copy the actual address from Cloudflare. The alias follows new deployments, while each commit also gets its own URL. Previews are public by default. Cloudflare Access can restrict who opens the studio.
+
+To try the camera **before the first merge** without a Pages project, use a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). With Python and `cloudflared` installed, run the first command from the repository root and the second in another terminal.
 
 ```sh
-python3 build.py dist/index.html
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+cloudflared tunnel --url http://127.0.0.1:8000
 ```
 
-Use `dist` as the static folder. The build includes the app, model and licenses. Restrict the preview to the intended testers. The host must allow scripts, WebAssembly and local blob workers for the fast arm model, plus camera use on the page itself. A static host supplies the page, with all video processing in the browser.
+Open the printed HTTPS address on the iPhone. Anyone with that temporary link can access the served directory while the tunnel is running. The Python server does not apply Pages header rules. Download any takes you want to keep, then stop both commands with Ctrl+C. Use the stable Pages URL for the Home Screen shortcut.
 
 For a Chromium check with a narrow touch viewport, set HAND_ECHO_PHONE=1 before running the browser test. This covers a simulated camera, recording and importing a clip. Check Safari permissions, front-camera orientation, recording and saving a clip on a physical iPhone separately.

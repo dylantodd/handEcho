@@ -49,4 +49,4 @@ window.ArmModel=function createArmRuntime(){
 };
 '''
 if '</script' in js.lower(): raise ValueError('Unsafe inline script')
-(out/'bodypix.bundle.js').write_bytes(js.encode())
+(out.parent/'dist/vendor/bodypix.bundle.js').write_bytes(js.encode())
