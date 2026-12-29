@@ -15,7 +15,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     if os.environ.get("CHROME_BIN"):
         opts["executable_path"] = os.environ["CHROME_BIN"]
     browser = pw.chromium.launch(**opts)
-    page = browser.new_page(offline=True)
+    # This exercises a phone layout and touch input in Chromium, not Safari itself.
+    phone = os.environ.get("HAND_ECHO_PHONE") == "1"
+    context = dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True) if phone else {}
+    page = browser.new_page(offline=True, **context)
     requests, errors = [], []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("request", lambda req: requests.append(req.url) if req.url.startswith("http") else None)
@@ -30,6 +33,9 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     }""")
     page.goto(target.resolve().as_uri())
     page.wait_for_timeout(600)
+    if phone:
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.locator("#camera").is_visible() and page.locator("#import").is_visible()
     page.evaluate("""() => {const s=document.querySelector('#seek');
       s.value=2.25;s.dispatchEvent(new Event('input'));}""")
     page.wait_for_timeout(300)
@@ -74,6 +80,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     page.click('[data-value="led"]')
     page.click("#camera")
     page.wait_for_function("document.querySelector('video').srcObject?.active && document.querySelector('#now').textContent !== '00:00.00'")
+    if phone:
+        page.wait_for_function("document.querySelector('#progress').hidden")
+        page.tap("#record")
+        page.wait_for_timeout(900)
+        page.tap("#record")
+        page.wait_for_function("document.querySelector('#total').textContent==='3'")
     page.click("#camera")
     assert not page.evaluate("testStream.active")
     assert not requests and not errors, (requests, errors)

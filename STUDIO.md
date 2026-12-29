@@ -44,3 +44,15 @@ The demo uses drawn masks. Live segmentation is approximate, particularly with t
 Run `python3 build.py` to produce a portable HTML, or pass a destination path. The normal build uses the Python standard library and the embedded vendor bundle. See [vendor notes](vendor/README.md) for attribution and optional rebuilding.
 
 Run `node tests/engine.test.cjs` for timing and selection tests. With Python Playwright and Chromium installed, run `python3 tests/browser.py` or supply a path to a generated HTML. The smoke test uses a synthetic camera feed in a clean offline browser context. Set CHROME_BIN to override the browser executable.
+
+## iPhone and hosting
+
+Serve the studio over HTTPS to use the camera on a phone. To prepare a static preview, run the following command from this branch.
+
+```sh
+python3 build.py dist/index.html
+```
+
+Use `dist` as the static folder. The build includes the app, model and licenses. Restrict the preview to the intended testers. The host must allow scripts, WebAssembly and local blob workers for the fast arm model, plus camera use on the page itself. A static host supplies the page, with all video processing in the browser.
+
+For a Chromium check with a narrow touch viewport, set HAND_ECHO_PHONE=1 before running the browser test. This covers a simulated camera, recording and importing a clip. Check Safari permissions, front-camera orientation, recording and saving a clip on a physical iPhone separately.

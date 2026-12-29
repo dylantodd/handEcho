@@ -463,6 +463,14 @@
     header[52] += duration.length;
     return new Blob([header.slice(0, 78), duration, file.slice(78)], { type: file.type });
   }
+  // On mobile, waiting for a decoded frame before requesting playback can stall.
+  // Keep the source muted and inline. Only the processed canvas is displayed.
+  async function startSource() {
+    media.muted = true;
+    media.playsInline = true;
+    const ready = waitFor(media, 'playing', 15000);
+    await Promise.all([ready, media.play()]);
+  }
   async function openSource(file) {
     if (preparing || rec) return;
     showTab(false);
@@ -481,7 +489,8 @@
         url = URL.createObjectURL(file);
         media.loop = true;
         media.src = url;
-        await waitFor(media, 'loadeddata', 10000);
+        await startSource();
+        media.pause();
         if (!Number.isFinite(media.duration)) {
           // Some local MediaRecorder files have no duration until the decoder seeks to the end.
           media.loop = false;
@@ -491,25 +500,27 @@
             URL.revokeObjectURL(url);
             url = URL.createObjectURL(normalized);
             media.src = url;
-            await waitFor(media, 'loadeddata', 10000);
+            await startSource();
+            media.pause();
           } else await seekTo(0);
           media.loop = true;
         }
         if (!Number.isFinite(media.duration) || !media.duration)
           throw Error('Try a video file with a fixed duration, such as an MP4.');
+        await seekTo(0);
         media.playbackRate = Number($('speed').value);
       } else {
         kind = 'camera';
         sourceName = 'Camera · Mirrored';
         progress('Waiting for camera…');
         if (!navigator.mediaDevices?.getUserMedia)
-          throw Error('Camera unavailable here. Use a local browser window or import a clip.');
+          throw Error('Open Hand Echo over HTTPS in Safari or import a video.');
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 960 } },
           audio: false,
         });
         media.srcObject = stream;
-        await waitFor(media, 'loadeddata', 10000);
+        await startSource();
         if (!stream.active || !stream.getVideoTracks().length || media.videoWidth <= 2)
           throw Error('No active camera feed.');
         const opened = stream;
@@ -550,7 +561,10 @@
       state();
     } catch (e) {
       useDemo();
-      toast(file ? e.message : 'Camera unavailable. Allow camera access or import a clip.', 5500);
+      const hint = navigator.mediaDevices?.getUserMedia
+        ? 'Camera unavailable. Allow camera access or import a clip.'
+        : 'Open Hand Echo over HTTPS in Safari or import a video.';
+      toast(file ? e.message : hint, 5500);
     }
   }
   $('import').onclick = () => $('pick').click();
@@ -675,7 +689,10 @@
     }
     let output;
     try {
-      const type = ['video/webm;codecs=vp8', 'video/mp4', 'video/webm'].find((s) =>
+      const formats = ['video/webm;codecs=vp8', 'video/mp4', 'video/webm'];
+      // Prefer a Photos-friendly container on touch devices when supported.
+      if (navigator.maxTouchPoints > 0) formats.unshift('video/mp4;codecs=avc1.42E01E', 'video/mp4');
+      const type = formats.find((s) =>
         MediaRecorder.isTypeSupported(s),
       );
       output = screen.captureStream(30);
